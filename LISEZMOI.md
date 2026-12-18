@@ -1,63 +1,7 @@
-# O.V.E.R. Insomnie, version 0.1
+# O.V.E.R. Insomnie : guide du développeur
 
-Garde le Mac éveillé pendant une durée choisie, capot ouvert ou fermé. Tant
-que la veille est désactivée, la connexion Internet (câble ou Wi-Fi) reste
-active et les apps continuent de tourner.
-
-App gratuite pour macOS 15 ou plus récent, Intel et puce Apple. Elle est
-distribuée en DMG signé et notarisé par Apple, hors App Store : le Mac App
-Store interdit les droits administrateur, et sans eux aucune app ne peut
-garder un Mac éveillé capot fermé.
-
-## Installer
-
-1. Ouvre `OVER-Insomnie-0.1.dmg` et glisse l'app dans le dossier Applications.
-2. Lance-la : l'œil O.V.E.R. apparaît dans la barre des menus.
-3. Au premier lancement, l'app explique pourquoi elle a besoin des droits
-   administrateur, puis macOS demande ton mot de passe une seule fois.
-
-## Utiliser
-
-- **Clic sur le logo** : les pastilles Jours · Heures · Minutes sortent du logo.
-  - Survole une pastille pour la choisir, ou clique dessus.
-  - Tape un nombre (il remplace la valeur), ou tourne la molette : 1 jour, 1 heure ou 5 minutes par cran.
-  - Tab ou J, H, M pour changer de pastille, Échap pour fermer.
-  - Entrée ou le bouton ✓ pour lancer. Sans rien taper : 4 h.
-- **Pendant une session** : l'œil est ouvert et le temps restant s'affiche à côté.
-  - Clic sur le temps restant pour prolonger.
-  - Appui maintenu sur le petit rond pour arrêter.
-- **Capot fermé** : le clavier s'éteint, puis revient comme avant à l'ouverture (réglable).
-- **Clic droit** : état, Réglages, Quitter.
-- Notifications à la fin, et 5 minutes avant.
-
-## Sécurité
-
-- Veille désactivée avec `pmset -a disablesleep 1`, puis rétablie à la fin.
-- Chaque changement est noté sur le disque avant d'être fait, et défait à partir de ce journal.
-- Un agent de secours rétablit la veille si l'app plante. L'app remet tout en ordre à chaque lancement.
-
-**Pas encore dans cette version :**
-
-- Lot 6 (fin) : écran éteint capot fermé.
-- Lot 7 : gel des apps inutiles.
-- Lot 8 : seuils de batterie et de chaleur. **La session ne s'arrête pas encore quand la batterie baisse : branche le chargeur capot fermé, et ne range pas le Mac dans un sac pendant une session.**
-- Lot 9 : partage de connexion de secours.
-
-## Désinstaller
-
-```
-./desinstaller.sh          # garde réglages et journaux
-./desinstaller.sh --tout   # supprime aussi réglages et journaux
-```
-
-Puis mets l'app à la corbeille.
-
-## Fichiers créés sur le Mac
-
-- `~/Library/Application Support/O.V.E.R. Insomnie/` : session.json, etat.json, reglages.json, secours.sh, .verrou
-- `~/Library/Logs/O.V.E.R. Insomnie/insomnie.log` (Réglages › Ouvrir le journal)
-- `~/Library/LaunchAgents/fr.iaover.insomnie.secours.plist`
-- `/etc/sudoers.d/over-insomnie` : laisse l'app lancer exactement 4 commandes sans mot de passe (`pmset -a disablesleep 1` et `0`, `pmset -b lowpowermode 1` et `0`)
+Ce guide sert à développer, tester et publier l'app. Pour l'app elle-même
+(installation, utilisation, confidentialité, licence), voir [README.md](README.md).
 
 ## Développer
 
@@ -125,6 +69,21 @@ Finder : c'est pour poser le fond et placer les icônes dans la fenêtre du DMG.
 Le fond du DMG vient de `Distribution/fond-dmg.svg`, dessiné par
 `Distribution/construire_fond_dmg.py`.
 
+## Publier sur GitHub
+
+À chaque version, une fois le DMG fabriqué :
+
+```
+git add -A
+git commit -m "O.V.E.R. Insomnie <version>"
+git push
+```
+
+Puis, sur la page Releases du dépôt › **Draft a new release** : tag `v<version>`,
+titre `O.V.E.R. Insomnie <version>`, description, puis glisser
+`dist/OVER-Insomnie-<version>.dmg` et son `.sha256` › **Publish release**.
+
 ## Licences
 
-O.V.E.R. Insomnie est une recréation d'Insomnia (licence MIT) : voir `LICENCES-TIERS.md`.
+Code sous licence PolyForm Noncommercial 1.0.0 : voir [LICENSE.md](LICENSE.md).
+O.V.E.R. Insomnie est une recréation d'Insomnia (licence MIT) : voir [LICENCES-TIERS.md](LICENCES-TIERS.md).
