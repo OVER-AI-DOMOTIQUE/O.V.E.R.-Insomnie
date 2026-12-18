@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Distribution hors App Store : signature Developer ID, puis notarisation par creer-dmg.sh.
+	     Signature manuelle avec le certificat du trousseau : Xcode ne cherche pas à en créer un
+	     (il ne laisse faire que le titulaire du compte et se trompe parfois de rôle). -->
+	<key>method</key>
+	<string>developer-id</string>
+	<key>destination</key>
+	<string>export</string>
+	<key>signingStyle</key>
+	<string>manual</string>
+	<key>signingCertificate</key>
+	<string>Developer ID Application</string>
+	<key>teamID</key>
+	<string>75BTAGQ27G</string>
+</dict>
+</plist>

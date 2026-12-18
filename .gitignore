@@ -1,0 +1,11 @@
+# Fabrication (creer-dmg.sh)
+build/
+dist/
+
+# Xcode, propre à chaque Mac
+xcuserdata/
+DerivedData/
+*.xcuserstate
+
+# macOS
+.DS_Store
