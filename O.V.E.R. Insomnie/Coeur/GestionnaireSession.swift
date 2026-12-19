@@ -1,4 +1,7 @@
+import CoreGraphics
 import Foundation
+import IOKit
+import IOKit.pwr_mgt
 import Observation
 
 nonisolated enum RaisonFin: String, Sendable {
@@ -75,6 +78,22 @@ final class GestionnaireSession {
     /// Capot fermé : vérifie de temps en temps que le clavier reste éteint.
     @ObservationIgnored private var minuteurClavier: Timer?
     private let clavier = RetroeclairageClavier()
+    /// Veille de l'écran : luminosité à zéro après un moment sans geste.
+    private let ecran = LuminositeEcran()
+    @ObservationIgnored private var minuteurEcran: Timer?
+    @ObservationIgnored private var ecranEteint = false
+    @ObservationIgnored private var fonduEcran: Task<Void, Never>?
+    /// Une app garde l'écran allumé (vidéo, présentation) : vérifié toutes les 2 s au plus.
+    @ObservationIgnored private var dernierControleRetenue = Date.distantPast
+    @ObservationIgnored private var ecranRetenu = false
+    /// Capot fermé : l'écran intégré est déjà noir, la veille de l'écran attend.
+    @ObservationIgnored private var capotFerme = false
+    @ObservationIgnored private var erreurEcranSignalee = false
+    /// Batterie : l'alerte « 5 % avant » n'est donnée qu'une fois par session.
+    @ObservationIgnored private var batterieAnnoncee = false
+    @ObservationIgnored private var arretBatterieEnCours = false
+    /// Appelé après une fin de session complète (veille rétablie, journal propre).
+    @ObservationIgnored var apresFinDeSession: ((RaisonFin) -> Void)?
     /// Compte les demandes de fin. Démarrage et prolongation le notent et
     /// le comparent après chaque attente : une fin arrivée entre-temps gagne.
     @ObservationIgnored private(set) var ticketFin = 0
@@ -185,6 +204,14 @@ final class GestionnaireSession {
             echec("démarrage refusé : la session précédente n'a pas fini de se terminer, nouvel essai en cours")
             return
         }
+        if reglages.arretBatterie, let b = SurveillanceBatterie.lire(), !b.surSecteur, b.pourcentage <= reglages.seuilArretBatterie {
+            echec("batterie à \(b.pourcentage) % : branche le chargeur pour lancer une session (arrêt automatique à \(reglages.seuilArretBatterie) %)")
+            notificateur.publier(
+                titre: "Batterie trop faible",
+                texte: "Batterie à \(b.pourcentage) % : branche le chargeur pour lancer une session. Sous \(reglages.seuilArretBatterie) %, la session s'arrête et le Mac se met en veille."
+            )
+            return
+        }
         if !(await GardeSommeil.droitsInstalles()) {
             guard await InstallationDroits.verifierOuInstaller() else {
                 echec("démarrage impossible : les droits administrateur ne sont pas installés")
@@ -252,6 +279,17 @@ final class GestionnaireSession {
         derniereErreur = nil
         Historique.info("session démarrée jusqu'à \(Self.iso(nouvelle.fin)) (\(Int(duree)) s demandées)")
         armerEcheance(nouvelle.fin)
+        batterieAnnoncee = false
+        if reglages.arretBatterie, let b = SurveillanceBatterie.lire(), !b.surSecteur,
+           b.pourcentage <= reglages.seuilArretBatterie + 5 {
+            batterieAnnoncee = true
+            notificateur.publier(
+                titre: "Batterie à \(b.pourcentage) %",
+                texte: "À \(reglages.seuilArretBatterie) %, la session s'arrêtera et le Mac se mettra en veille. Branche le chargeur pour continuer."
+            )
+        }
+        erreurEcranSignalee = false
+        armerVeilleEcran()
         notificateur.demanderAutorisation()
     }
 
@@ -361,6 +399,7 @@ final class GestionnaireSession {
             return .incomplet(agentArme: arme)
         }
         notificateur.publier(titre: Self.titreFin(raison, avait: avait), texte: texteFin(raison))
+        if avait { apresFinDeSession?(raison) }
         return .retabli
     }
 
@@ -395,8 +434,9 @@ final class GestionnaireSession {
     /// Défait chaque entrée du journal relu sous le verrou. Une entrée qui
     /// échoue reste notée, pour la prochaine fin, réconciliation ou l'agent.
     private func restaurerTout() async {
-        // Le clavier d'abord : si le capot est fermé, le Mac s'endort dès que
-        // la veille revient, et il doit se réveiller avec la bonne luminosité.
+        // Écran et clavier d'abord : si le capot est fermé, le Mac s'endort dès
+        // que la veille revient, et il doit se réveiller avec la bonne luminosité.
+        restaurerEcran()
         restaurerClavier()
         if etat.veilleDesactiveeParNous {
             do {
@@ -475,7 +515,11 @@ final class GestionnaireSession {
             } else {
                 restaurerClavier()
             }
+            // Relancée (après un plantage, ou par l'agent) : l'écran est rallumé,
+            // puis la veille de l'écran reprend normalement.
+            restaurerEcran()
             armerEcheance(s.fin)
+            armerVeilleEcran()
             return
         }
 
@@ -504,6 +548,13 @@ final class GestionnaireSession {
 
     /// Appelé par l'observateur du capot, après confirmation.
     func capotChange(ferme: Bool) async {
+        capotFerme = ferme
+        if ferme {
+            fonduEcran?.cancel()
+            fonduEcran = nil
+        } else if ecranEteint {
+            rallumerEcran()
+        }
         if ferme {
             _ = await exclusif("capot fermé") { await self.faireFermetureCapot() }
         } else {
@@ -625,6 +676,198 @@ final class GestionnaireSession {
         "\(Int((valeur * 100).rounded())) %"
     }
 
+    // MARK: Veille de l'écran (luminosité à zéro après un moment sans geste)
+
+    /// Secondes depuis le dernier geste : souris, trackpad ou clavier.
+    private static func inactivite() -> TimeInterval {
+        guard let toutGeste = CGEventType(rawValue: ~0) else { return 0 }
+        return CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: toutGeste)
+    }
+
+    /// Démarre avec la session. Quatre coups d'œil par seconde au compteur de
+    /// gestes de macOS : ça ne coûte presque rien, et l'écran revient tout de suite.
+    private func armerVeilleEcran() {
+        arreterVeilleEcran()
+        guard session != nil, reglages.veilleEcran else { return }
+        let m = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            Task { @MainActor in self.surveillerInactivite() }
+        }
+        m.tolerance = 0.05
+        RunLoop.main.add(m, forMode: .common)
+        minuteurEcran = m
+    }
+
+    private func arreterVeilleEcran() {
+        minuteurEcran?.invalidate()
+        minuteurEcran = nil
+    }
+
+    /// À appeler quand les réglages de l'écran changent pendant une session.
+    func appliquerReglagesEcran() {
+        if session != nil, reglages.veilleEcran {
+            armerVeilleEcran()
+        } else {
+            restaurerEcran()
+        }
+    }
+
+    private func surveillerInactivite() {
+        guard session != nil, reglages.veilleEcran else {
+            arreterVeilleEcran()
+            return
+        }
+        guard !capotFerme else { return }
+        let calme = Self.inactivite()
+        if ecranEteint {
+            if calme < 0.5 {
+                rallumerEcran()
+            } else if fonduEcran == nil, let v = try? ecran.lire(), v > 0.02 {
+                // La luminosité automatique peut remonter l'écran : on le remet à zéro.
+                try? ecran.regler(0)
+            }
+        } else if calme >= reglages.delaiVeilleEcran, fonduEcran == nil, !ecranRetenuParUneApp() {
+            eteindreEcran()
+        }
+    }
+
+    /// Une app demande que l'écran reste allumé (une vidéo en lecture, une
+    /// présentation) : on ne l'éteint pas, comme macOS.
+    private func ecranRetenuParUneApp() -> Bool {
+        let maintenant = Date()
+        guard maintenant.timeIntervalSince(dernierControleRetenue) >= 2 else { return ecranRetenu }
+        dernierControleRetenue = maintenant
+        var statut: Unmanaged<CFDictionary>?
+        var retenu = false
+        if IOPMCopyAssertionsStatus(&statut) == kIOReturnSuccess,
+           let d = statut?.takeRetainedValue() as? [String: Int] {
+            retenu = (d["PreventUserIdleDisplaySleep"] ?? 0) > 0
+        }
+        if retenu != ecranRetenu {
+            Historique.info(retenu ? "veille de l'écran en pause : une app garde l'écran allumé (vidéo, présentation…)" : "veille de l'écran reprise")
+        }
+        ecranRetenu = retenu
+        return retenu
+    }
+
+    /// Note la luminosité dans le journal, puis l'amène à zéro en douceur.
+    private func eteindreEcran() {
+        let actuelle: Float
+        do {
+            actuelle = try ecran.lire()
+        } catch {
+            // Pas d'écran intégré (Mac de bureau, écran externe seul) : on réessaiera, sans remplir le journal.
+            if !erreurEcranSignalee {
+                erreurEcranSignalee = true
+                Historique.erreur("veille de l'écran : luminosité illisible (\(error.localizedDescription))")
+            }
+            return
+        }
+        // Déjà au minimum (réglé ainsi par l'utilisateur) : rien à faire.
+        guard actuelle > 0.01 else { return }
+        do {
+            try journaliser { e in
+                if e.luminositeEcranSauvee == nil { e.luminositeEcranSauvee = actuelle }
+            }
+        } catch {
+            echec("journal impossible à écrire, écran laissé allumé : \(error.localizedDescription)")
+            arreterVeilleEcran()
+            return
+        }
+        ecranEteint = true
+        Historique.info("écran éteint après \(Int(reglages.delaiVeilleEcran)) s sans geste (il était à \(Self.pourcent(actuelle)))")
+        fonduEcran = Task { @MainActor [weak self] in
+            let etapes = 20
+            for k in 1...etapes {
+                guard let self, !Task.isCancelled, self.ecranEteint else { break }
+                let t = Float(k) / Float(etapes)
+                try? self.ecran.regler(actuelle * (1 - t * t * (3 - 2 * t)))
+                try? await Task.sleep(for: .milliseconds(40))
+            }
+            if !Task.isCancelled { self?.fonduEcran = nil }
+        }
+    }
+
+    /// Un geste : l'écran revient tout de suite à sa luminosité d'avant.
+    private func rallumerEcran() {
+        fonduEcran?.cancel()
+        fonduEcran = nil
+        ecranEteint = false
+        guard let valeur = etat.luminositeEcranSauvee else { return }
+        do {
+            try ecran.regler(valeur)
+        } catch {
+            echec("écran impossible à rallumer : \(error.localizedDescription)")
+            return
+        }
+        try? journaliser { $0.luminositeEcranSauvee = nil }
+    }
+
+    /// Remet la luminosité notée dans le journal, puis efface l'entrée (fin de
+    /// session, réglage coupé, relancement). Un échec garde l'entrée.
+    private func restaurerEcran() {
+        arreterVeilleEcran()
+        fonduEcran?.cancel()
+        fonduEcran = nil
+        ecranEteint = false
+        guard let valeur = etat.luminositeEcranSauvee else { return }
+        do {
+            try ecran.regler(valeur)
+        } catch {
+            if !ecran.disponible {
+                // Rien ne pourra jamais être rétabli sur ce Mac : l'entrée bloquerait le journal.
+                try? journaliser { $0.luminositeEcranSauvee = nil }
+                Historique.erreur("luminosité de l'écran introuvable, entrée retirée du journal : \(error.localizedDescription)")
+            } else {
+                echec("luminosité de l'écran impossible à rétablir : \(error.localizedDescription)")
+            }
+            return
+        }
+        try? journaliser { $0.luminositeEcranSauvee = nil }
+        Historique.info("écran rallumé à \(Self.pourcent(valeur))")
+    }
+
+    // MARK: Batterie faible
+
+    /// Appelé par la surveillance de la batterie à chaque changement.
+    func batterieChange(_ b: EtatBatterie) async {
+        if b.surSecteur { batterieAnnoncee = false }
+        guard session != nil, reglages.arretBatterie, !b.surSecteur else { return }
+        let seuil = reglages.seuilArretBatterie
+        if b.pourcentage <= seuil {
+            guard !arretBatterieEnCours else { return }
+            arretBatterieEnCours = true
+            defer { arretBatterieEnCours = false }
+            Historique.info("batterie à \(b.pourcentage) % (seuil \(seuil) %) : fin de la session et mise en veille")
+            _ = await terminer(raison: .batterie)
+            if !etat.veilleDesactiveeParNous {
+                await mettreEnVeille()
+            } else {
+                Historique.erreur("veille pas encore rétablie : Mac laissé éveillé, l'agent de secours réessaie")
+            }
+        } else if b.pourcentage <= seuil + 5, !batterieAnnoncee {
+            batterieAnnoncee = true
+            notificateur.publier(
+                titre: "Batterie à \(b.pourcentage) %",
+                texte: "À \(seuil) %, la session s'arrêtera et le Mac se mettra en veille. Branche le chargeur pour continuer."
+            )
+        }
+    }
+
+    /// `pmset sleepnow` : sans droits administrateur, la veille tout de suite.
+    private func mettreEnVeille() async {
+        do {
+            let r = try await Commande.executer("/usr/bin/pmset", ["sleepnow"], delai: 10)
+            if r.reussi {
+                Historique.info("Mac mis en veille (batterie faible)")
+            } else {
+                Historique.erreur("pmset sleepnow a échoué (\(r.statut)) : \(r.erreurs)")
+            }
+        } catch {
+            Historique.erreur("pmset sleepnow impossible : \(error.localizedDescription)")
+        }
+    }
+
     // MARK: Compte à rebours
 
     /// Arrête le rafraîchissement à la seconde (capot fermé, lot 6).
@@ -687,6 +930,7 @@ final class GestionnaireSession {
     }
 
     private func arreterMinuteurs() {
+        arreterVeilleEcran()
         minuteurEcheance?.invalidate()
         minuteurEcheance = nil
         minuteurCompte?.invalidate()
@@ -737,7 +981,7 @@ final class GestionnaireSession {
         case .minuteur: return "Le temps est écoulé. La veille fonctionne de nouveau normalement."
         case .utilisateur: return "Session arrêtée. La veille fonctionne de nouveau normalement."
         case .quitter: return "O.V.E.R. Insomnie s'est fermée. La veille fonctionne de nouveau normalement."
-        case .batterie: return "Batterie sous \(reglages.seuilFin) %. La veille fonctionne de nouveau normalement."
+        case .batterie: return "Batterie à \(reglages.seuilArretBatterie) % : session arrêtée, le Mac se met en veille."
         case .chaleur: return "Le Mac est trop chaud. La veille fonctionne de nouveau normalement."
         case .secours: return "Une session précédente avait laissé des changements : tout est défait."
         case .agentIndisponible: return "L'agent de secours n'a pas pu être chargé pour la session trouvée : elle est terminée par sécurité."

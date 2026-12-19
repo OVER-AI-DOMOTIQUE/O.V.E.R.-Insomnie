@@ -22,6 +22,11 @@ Swift 5 avec l'isolation `MainActor` par défaut d'Xcode 26.
 | Quitter | Quitter pendant une session | Veille rétablie aussitôt |
 | Arrêt forcé | Forcer à quitter dans le Moniteur d'activité | L'agent rétablit la veille moins de 60 s après la fin prévue |
 | Capot fermé | Session de 10 min, Mac sur secteur, capot fermé 5 min | Mac toujours joignable (ping depuis le téléphone) |
+| Veille de l'écran | Réglages › Écran › 15 s, session de 5 min, ne rien toucher 20 s | L'écran passe à zéro en douceur, revient au premier geste |
+| Vidéo | Pareil, avec une vidéo en lecture dans Safari | L'écran reste allumé |
+| Batterie | Réglages › Batterie › un seuil juste sous la charge actuelle, chargeur débranché, session lancée | À ce seuil : notification, fin de session, Mac en veille |
+| Démarrage refusé | Seuil au-dessus de la charge actuelle, chargeur débranché, lancer une session | Refusée, avec une notification |
+| Mise à jour | Une fois la 0.2 publiée : version mise à 0.1 dans Xcode, ⌘R, Réglages › Mises à jour › Rechercher, puis Installer | La 0.2 publiée remplace la version lancée depuis Xcode et se rouvre (Réglages › Version : 0.2). Remettre ensuite 0.2 dans Xcode |
 
 ## Publier un DMG
 
@@ -82,6 +87,19 @@ git push
 Puis, sur la page Releases du dépôt › **Draft a new release** : tag `v<version>`,
 titre `O.V.E.R. Insomnie <version>`, description, puis glisser
 `dist/OVER-Insomnie-<version>.dmg` et son `.sha256` › **Publish release**.
+
+Les mises à jour automatiques lisent cette release : dans les 24 h, chaque Mac
+qui a l'app la propose. Pour qu'elle soit trouvée :
+
+- le tag est le numéro de version, `v0.3` pour une app en 0.3 (Xcode ›
+  cible › General › Version) ;
+- le DMG garde le nom donné par `creer-dmg.sh` (`OVER-Insomnie-0.3.dmg`), avec
+  son `.sha256` à côté ;
+- la release n'est ni un brouillon ni une « pre-release » (celles-là ne sont
+  jamais proposées : pratique pour tester).
+
+La description de la release s'affiche dans la fenêtre « Installer
+O.V.E.R. Insomnie 0.3 ? », coupée à 600 caractères : mettre l'essentiel en premier.
 
 ## Licences
 

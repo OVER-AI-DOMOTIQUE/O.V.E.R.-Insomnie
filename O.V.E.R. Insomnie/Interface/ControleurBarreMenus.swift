@@ -17,6 +17,7 @@ final class ControleurBarreMenus: NSObject {
     let gestionnaire: GestionnaireSession
     let modele = ModeleBarreMenus()
     let rappel: Rappel
+    let misesAJour: MisesAJour
     private let ouvrirReglages: () -> Void
 
     private let element: NSStatusItem
@@ -51,9 +52,10 @@ final class ControleurBarreMenus: NSObject {
 
     static let nomSauvegarde = "over.insomnie.barre"
 
-    init(gestionnaire: GestionnaireSession, rappel: Rappel, ouvrirReglages: @escaping () -> Void) {
+    init(gestionnaire: GestionnaireSession, rappel: Rappel, misesAJour: MisesAJour, ouvrirReglages: @escaping () -> Void) {
         self.gestionnaire = gestionnaire
         self.rappel = rappel
+        self.misesAJour = misesAJour
         self.ouvrirReglages = ouvrirReglages
         Self.positionInitialeSiBesoin()
         element = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -472,15 +474,34 @@ final class ControleurBarreMenus: NSObject {
                 restant: gestionnaire.texteRestant,
                 fin: gestionnaire.session?.fin,
                 droits: droitsConnus,
-                erreur: gestionnaire.derniereErreur
+                erreur: gestionnaire.derniereErreur,
+                miseAJour: ligneMiseAJour
             ),
             cible: self,
+            miseAJour: #selector(menuMiseAJour),
             reglages: #selector(menuReglages),
             quitter: #selector(menuQuitter)
         )
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: bouton.bounds.height + 4), in: bouton)
         // Rafraîchi pour la prochaine ouverture : un menu ouvert bloque le fil principal.
         Task { @MainActor in droitsConnus = await GardeSommeil.droitsInstalles() }
+    }
+
+    private var ligneMiseAJour: MenuClicDroit.LigneMiseAJour {
+        guard let v = misesAJour.versionDisponible else { return .rechercher }
+        if misesAJour.occupe { return .enCours(v.numero.description) }
+        if misesAJour.installerApresSession, gestionnaire.estActive { return .apresSession(v.numero.description) }
+        return .installer(v.numero.description)
+    }
+
+    @objc private func menuMiseAJour() {
+        if modele.phase.estSaisie {
+            retirerMoniteurs(rendreClavier: false)
+            withAnimation(Mouvements.base(reduire: reduire)) { modele.focusVisible = false }
+            replier { [gestionnaire] in gestionnaire.estActive ? .enCours : .repos }
+        }
+        // Après la fermeture du menu : une alerte ouverte pendant le menu le bloquerait.
+        Task { @MainActor [misesAJour] in await misesAJour.actionUtilisateur() }
     }
 
     @objc private func menuQuitter() {

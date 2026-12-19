@@ -55,6 +55,18 @@ if [[ -f "$SESSION" ]]; then
     fi
   fi
 fi
+# 1 bis. Écran ou clavier laissés éteints alors que l'app ne tourne plus : seule
+# l'app sait les rallumer. On la relance sans la mettre au premier plan ; à son
+# lancement, elle remet tout en ordre.
+if [[ -f "$ETAT" ]] && ! /usr/bin/pgrep -qf "O.V.E.R. Insomnie.app/Contents/MacOS/"; then
+  for cle in luminositeEcranSauvee luminositeClavierSauvee; do
+    if [[ -n "$(lire "$ETAT" "$cle" || true)" ]]; then
+      noter info "$cle dans le journal et app arrêtée : relance d'O.V.E.R. Insomnie"
+      /usr/bin/open -g -b fr.iaover.O-V-E-R--Insomnie >/dev/null 2>&1 || noter erreur "relance de l'app impossible"
+      break
+    fi
+  done
+fi
 [[ "$etat_session" == valide ]] && exit 0
 
 # 2. Que reste-t-il à défaire ?
@@ -166,7 +178,7 @@ if [[ "$docker" == true ]] && (( nb_gardes == 0 )); then
 fi
 
 if (( reste_app == 1 )); then
-  noter erreur "son ou luminosité sauvegardés : seule l'app peut les remettre. Ouvre O.V.E.R. Insomnie."
+  noter erreur "son ou luminosité sauvegardés : seule l'app peut les remettre, elle vient d'être relancée."
   echecs=$((echecs + 1))
 fi
 

@@ -19,15 +19,19 @@ struct InsomnieApp: App {
 final class DelegueApplication: NSObject, NSApplicationDelegate {
     let notificateur: Notificateur
     let gestionnaire: GestionnaireSession
+    let misesAJour: MisesAJour
     private var controleur: ControleurBarreMenus?
     private var reglages: FenetreReglages?
     private let capot = ObservateurCapot()
+    private let batterie = SurveillanceBatterie()
     private var fermetureEnCours = false
 
     override init() {
         let n = Notificateur()
         notificateur = n
-        gestionnaire = GestionnaireSession(notificateur: n)
+        let g = GestionnaireSession(notificateur: n)
+        gestionnaire = g
+        misesAJour = MisesAJour(gestionnaire: g, notificateur: n)
         super.init()
     }
 
@@ -39,13 +43,14 @@ final class DelegueApplication: NSObject, NSApplicationDelegate {
         if let icone = NSImage(named: "IconeOVER") { NSApp.applicationIconImage = icone }
         Historique.info("lancement de la version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")")
 
-        let fenetre = FenetreReglages { [gestionnaire] in
-            AnyView(VueReglages(gestionnaire: gestionnaire))
+        let fenetre = FenetreReglages { [gestionnaire, misesAJour] in
+            AnyView(VueReglages(gestionnaire: gestionnaire, misesAJour: misesAJour))
         }
         reglages = fenetre
         controleur = ControleurBarreMenus(
             gestionnaire: gestionnaire,
             rappel: Rappel(notificateur: notificateur),
+            misesAJour: misesAJour,
             ouvrirReglages: { [weak fenetre] in fenetre?.afficher() }
         )
 
@@ -64,6 +69,13 @@ final class DelegueApplication: NSObject, NSApplicationDelegate {
                 Task { @MainActor in await gestionnaire.capotChange(ferme: ferme) }
             }
             capot.demarrer()
+            // La batterie : sur batterie et sous le seuil, fin de session et mise en veille.
+            batterie.changement = { [gestionnaire] etat in
+                Task { @MainActor in await gestionnaire.batterieChange(etat) }
+            }
+            batterie.demarrer()
+            // Les mises à jour : une question à GitHub par jour, rien de plus.
+            misesAJour.demarrer()
         }
     }
 

@@ -26,6 +26,20 @@ nonisolated struct Reglages: Codable, Equatable, Sendable {
     /// Apps jamais gelées et jamais ralenties par App Nap.
     var appsProtegees: [String] = Reglages.appsProtegeesParDefaut
 
+    // Économie d'énergie : écran
+    /// Pendant une session, la luminosité passe à zéro après ce délai sans geste.
+    var veilleEcran = true
+    var delaiVeilleEcran: TimeInterval = 30
+
+    // Mises à jour
+    /// Une fois par jour, demander à GitHub s'il existe une version plus récente.
+    var misesAJourAuto = true
+
+    // Batterie
+    /// Sur batterie, sous ce seuil : fin de la session et mise en veille du Mac.
+    var arretBatterie = true
+    var seuilArretBatterie = 25
+
     // Batterie et chaleur (lot 8)
     var seuilEconomie = 40
     var seuilFin = 10
@@ -38,6 +52,11 @@ nonisolated struct Reglages: Codable, Equatable, Sendable {
 
     // App
     var lancementOuverture = false
+
+    /// Délais proposés pour la veille de l'écran.
+    static let delaisVeilleEcran: [TimeInterval] = [15, 30, 60, 120, 300, 600]
+    /// Seuils proposés pour l'arrêt sur batterie faible.
+    static let seuilsBatterie: [Int] = [10, 15, 20, 25, 30, 40, 50]
 
     static let dureesParDefaut: [TimeInterval] = [
         30 * 60, 3600, 2 * 3600, 4 * 3600, 8 * 3600, 12 * 3600, 24 * 3600, 3 * 24 * 3600,
@@ -78,6 +97,11 @@ nonisolated struct Reglages: Codable, Equatable, Sendable {
         gelerAutresApps = try c.decodeIfPresent(Bool.self, forKey: .gelerAutresApps) ?? d.gelerAutresApps
         regleDocker = try c.decodeIfPresent(Bool.self, forKey: .regleDocker) ?? d.regleDocker
         appsProtegees = try c.decodeIfPresent([String].self, forKey: .appsProtegees) ?? d.appsProtegees
+        veilleEcran = try c.decodeIfPresent(Bool.self, forKey: .veilleEcran) ?? d.veilleEcran
+        delaiVeilleEcran = try c.decodeIfPresent(TimeInterval.self, forKey: .delaiVeilleEcran) ?? d.delaiVeilleEcran
+        misesAJourAuto = try c.decodeIfPresent(Bool.self, forKey: .misesAJourAuto) ?? d.misesAJourAuto
+        arretBatterie = try c.decodeIfPresent(Bool.self, forKey: .arretBatterie) ?? d.arretBatterie
+        seuilArretBatterie = try c.decodeIfPresent(Int.self, forKey: .seuilArretBatterie) ?? d.seuilArretBatterie
         seuilEconomie = try c.decodeIfPresent(Int.self, forKey: .seuilEconomie) ?? d.seuilEconomie
         seuilFin = try c.decodeIfPresent(Int.self, forKey: .seuilFin) ?? d.seuilFin
         reglesThermiques = try c.decodeIfPresent(Bool.self, forKey: .reglesThermiques) ?? d.reglesThermiques

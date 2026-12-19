@@ -8,14 +8,16 @@
 
 *Optimisation · Virtualisation · Évolutivité · Réactivité*
 
-[![Version](https://img.shields.io/badge/version-0.1-5fd08a?style=flat-square)](https://github.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/releases/latest)
+[![Version](https://img.shields.io/badge/version-0.2-5fd08a?style=flat-square)](https://github.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/releases/latest)
 [![macOS](https://img.shields.io/badge/macOS-15%2B%20%C2%B7%20Intel%20et%20puce%20Apple-2f7a85?style=flat-square&logo=apple&logoColor=white)](#configuration-requise)
 [![Licence](https://img.shields.io/badge/licence-PolyForm%20Noncommercial%201.0.0-d9b45f?style=flat-square)](LICENSE.md)
 [![Capot fermé](https://img.shields.io/badge/capot-ferm%C3%A9%20ou%20ouvert-e23a4e?style=flat-square)](#fonctionnalités)
 
-**[Télécharger](https://github.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/releases/latest)** · **[Site officiel](https://iaover.fr)**
+**[Télécharger](https://github.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/releases/latest)** · **[Site officiel](https://iaover.fr)** · **[Vidéo de présentation](https://github.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/releases/download/v0.1/OVER-Insomnie-presentation-0.1.mp4)**
 
-<img src="docs/medias/installer.jpg" alt="La fenêtre d'installation d'O.V.E.R. Insomnie : glisser l'app dans le dossier Applications" width="720">
+<a href="https://github.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/releases/download/v0.1/OVER-Insomnie-presentation-0.1.mp4">
+  <img src="docs/medias/presentation-apercu.jpg" alt="Vidéo de présentation d'O.V.E.R. Insomnie 0.1 (40 secondes) : cliquer pour la lancer" width="880">
+</a>
 
 </div>
 
@@ -58,15 +60,27 @@ Elle vit tout entière dans la barre des menus, sous la forme de l'œil O.V.E.R.
       Rien que l'œil dans la barre des menus. Clic droit : l'état de la veille, les Réglages et Quitter. Elle peut se lancer avec votre session.
     </td>
     <td width="50%" valign="top">
-      <h3>Signée et notarisée</h3>
-      Une image disque signée « Developer ID » et notarisée par Apple : glissez l'app dans Applications, macOS l'ouvre sans avertissement. Application universelle, Intel et puce Apple.
+      <h3>Signée, notarisée, à jour</h3>
+      Une image disque signée « Developer ID » et notarisée par Apple : glissez l'app dans Applications, macOS l'ouvre sans avertissement. Ensuite, l'app propose elle-même chaque nouvelle version : un clic, elle vérifie la signature, s'installe et se relance. Application universelle, Intel et puce Apple.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>L'écran en veille, pas le Mac</h3>
+      Pendant une session, après 30 secondes sans toucher la souris ni le clavier, la luminosité de l'écran passe à zéro ; elle revient au moindre geste. Le Mac reste éveillé, il économise juste l'écran, même capot ouvert. Délai réglable, en pause pendant une vidéo.
+    </td>
+    <td width="50%" valign="top">
+      <h3>La batterie protégée</h3>
+      Sur batterie, à 25 %, la session s'arrête et le Mac se met en veille. Une notification prévient 5 % avant, et aucune session ne démarre sous ce seuil sans le chargeur. Seuil réglable.
     </td>
   </tr>
 </table>
 
 ## Installation
 
-1. Téléchargez **`OVER-Insomnie-0.1.dmg`** depuis la page [Releases](https://github.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/releases/latest) ou sur [iaover.fr](https://iaover.fr).
+<img src="docs/medias/installer.jpg" alt="La fenêtre d'installation d'O.V.E.R. Insomnie : glisser l'app dans le dossier Applications" width="620">
+
+1. Téléchargez **`OVER-Insomnie-0.2.dmg`** depuis la page [Releases](https://github.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/releases/latest) ou sur [iaover.fr](https://iaover.fr).
 2. Ouvrez l'image disque et glissez **O.V.E.R. Insomnie** sur le dossier **Applications**.
 3. Lancez l'app : l'œil apparaît dans la barre des menus. Au premier lancement, elle explique pourquoi elle a besoin des droits administrateur, puis macOS demande votre mot de passe **une seule fois**.
 
@@ -74,10 +88,10 @@ Elle vit tout entière dans la barre des menus, sous la forme de l'œil O.V.E.R.
 <summary>Vérifier l'image disque (empreinte SHA-256)</summary>
 
 ```bash
-shasum -a 256 OVER-Insomnie-0.1.dmg
+shasum -a 256 OVER-Insomnie-0.2.dmg
 ```
 
-Le résultat doit être identique à l'empreinte indiquée sur la page de la release (fichier `OVER-Insomnie-0.1.dmg.sha256`).
+Le résultat doit être identique à l'empreinte indiquée sur la page de la release (fichier `OVER-Insomnie-0.2.dmg.sha256`).
 
 </details>
 
@@ -91,19 +105,19 @@ Le résultat doit être identique à l'empreinte indiquée sur la page de la rel
 | **Capot** | les fonctions « capot fermé » concernent les MacBook ; sur un Mac de bureau, l'app empêche simplement la veille |
 | **Disque** | environ 2 Mo |
 
-## Limites de la 0.1
+## Limites de la 0.2
 
-- **Batterie et chaleur** : la session ne s'arrête pas encore quand la batterie baisse ou que le Mac chauffe. **Branchez le chargeur capot fermé, et ne rangez pas le Mac dans un sac pendant une session.**
-- **Écran** : capot fermé, l'écran n'est pas encore éteint par l'app.
-- **Clavier** : son rétroéclairage passe par une fonction interne de macOS ; si un Mac ne la propose pas, l'app le note dans son journal et laisse le clavier tel quel.
+- **Chaleur** : la session ne s'arrête pas encore quand le Mac chauffe. **Ne rangez pas le Mac dans un sac pendant une session.**
+- **Écran et clavier** : leur luminosité passe par des fonctions internes de macOS ; si un Mac ne les propose pas, l'app le note dans son journal et les laisse tels quels. La veille de l'écran ne règle que l'écran intégré.
 - **Pas sur le Mac App Store** : le Mac App Store interdit les droits administrateur, et sans eux aucune app ne peut garder un Mac éveillé capot fermé.
 
 ## Confidentialité et sécurité
 
-- **Aucune connexion à Internet** : l'app ne contacte aucun serveur. Aucune télémétrie, aucune publicité, aucun compte.
+- **Une seule connexion à Internet, pour les mises à jour** : une fois par jour, l'app demande à GitHub (`api.github.com`) le numéro de la dernière version. GitHub voit alors votre adresse IP, comme pour toute visite d'une page ; rien d'autre n'est envoyé. Aucune télémétrie, aucune publicité, aucun compte. Désactivable dans Réglages › Mises à jour.
+- **Mises à jour vérifiées** : avant d'installer, l'app contrôle l'empreinte SHA-256 du DMG, puis que la nouvelle version est signée par l'équipe Apple d'O.V.E.R. (`75BTAGQ27G`) et notarisée par Apple. Sinon, rien n'est changé. Jamais d'installation pendant une session, ni sans votre clic.
 - **Exactement 4 commandes administrateur** : une règle `/etc/sudoers.d/over-insomnie` permet à l'app de lancer, sans redemander le mot de passe, `pmset -a disablesleep 1` et `0` (veille) et `pmset -b lowpowermode 1` et `0` (Économie d'énergie), et rien d'autre. Comme l'app le dit avant l'installation, tout programme lancé sous votre compte peut aussi utiliser ces 4 commandes.
 - **Fichiers créés sur le Mac** :
-  - `~/Library/Application Support/O.V.E.R. Insomnie/` : session, journal des changements, réglages, script de secours
+  - `~/Library/Application Support/O.V.E.R. Insomnie/` : session, journal des changements, réglages, script de secours, et `MisesAJour/` le temps d'une installation
   - `~/Library/Logs/O.V.E.R. Insomnie/insomnie.log` (Réglages ▸ Ouvrir le journal)
   - `~/Library/LaunchAgents/fr.iaover.insomnie.secours.plist` (l'agent de secours)
   - `/etc/sudoers.d/over-insomnie`
@@ -129,7 +143,7 @@ Le script ferme l'app (ce qui termine la session en cours), rétablit la veille,
 | `O.V.E.R. Insomnie/Coeur/` | le gestionnaire de session, les appels à `pmset`, le verrou, l'agent et le script de secours |
 | `O.V.E.R. Insomnie/Modele/` | la session, le journal des changements, les réglages |
 | `O.V.E.R. Insomnie/Interface/` | la barre des menus : l'œil animé, les pastilles, le compte à rebours, les réglages |
-| `O.V.E.R. Insomnie/Systeme/` | l'installation des droits, les notifications, le capot, le rétroéclairage du clavier |
+| `O.V.E.R. Insomnie/Systeme/` | l'installation des droits, les notifications, le capot, la batterie, la luminosité de l'écran et du clavier, les mises à jour |
 | `O.V.E.R. Insomnie/Stockage/` | les chemins et l'écriture des fichiers JSON |
 | `Distribution/` | les réglages d'export et le fond de la fenêtre du DMG |
 | `creer-dmg.sh` | compilation, signature, notarisation et DMG |

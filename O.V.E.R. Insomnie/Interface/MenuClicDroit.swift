@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 /// Le menu du clic droit sur le logo : des lignes d'état en lecture seule,
-/// puis Réglages… et Quitter, qui ne se trouvent que là.
+/// la mise à jour, puis Réglages… et Quitter, qui ne se trouvent que là.
 ///
 /// La liste est pure (testable sans barre des menus) ; seule `menu(...)` touche AppKit.
 enum MenuClicDroit {
@@ -11,6 +11,7 @@ enum MenuClicDroit {
             case info
             case alerte
             case separateur
+            case miseAJour
             case reglages
             case quitter
         }
@@ -22,7 +23,17 @@ enum MenuClicDroit {
     static let titreReglages = "Réglages\u{2026}"
     static let titreQuitter = "Quitter O.V.E.R. Insomnie"
 
-    static func elements(enCours: Bool, veilleTenue: Bool, restant: String, fin: Date?, droits: Bool, erreur: String?) -> [Element] {
+    static let titreRechercher = "Rechercher les mises à jour\u{2026}"
+
+    /// La ligne de mise à jour : une action (installer, rechercher) ou un état.
+    nonisolated enum LigneMiseAJour: Equatable {
+        case rechercher
+        case installer(String)
+        case enCours(String)
+        case apresSession(String)
+    }
+
+    static func elements(enCours: Bool, veilleTenue: Bool, restant: String, fin: Date?, droits: Bool, erreur: String?, miseAJour: LigneMiseAJour = .rechercher) -> [Element] {
         var liste: [Element] = []
         switch (enCours, veilleTenue) {
         case (true, true):
@@ -42,13 +53,23 @@ enum MenuClicDroit {
             liste.append(Element(titre: "\u{26A0} \(erreur)", genre: .alerte))
         }
         liste.append(Element(titre: "", genre: .separateur))
+        switch miseAJour {
+        case .rechercher:
+            liste.append(Element(titre: titreRechercher, genre: .miseAJour))
+        case .installer(let version):
+            liste.append(Element(titre: "Installer la version \(version)\u{2026}", genre: .miseAJour))
+        case .enCours(let version):
+            liste.append(Element(titre: "Mise à jour \(version) en cours\u{2026}", genre: .info))
+        case .apresSession(let version):
+            liste.append(Element(titre: "La version \(version) s'installera à la fin de la session", genre: .info))
+        }
         liste.append(Element(titre: titreReglages, genre: .reglages))
         liste.append(Element(titre: titreQuitter, genre: .quitter))
         return liste
     }
 
     /// Lignes d'état en petit texte désactivé ; les alertes en orange.
-    static func menu(_ elements: [Element], cible: AnyObject?, reglages: Selector, quitter: Selector) -> NSMenu {
+    static func menu(_ elements: [Element], cible: AnyObject?, miseAJour: Selector, reglages: Selector, quitter: Selector) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
         let police = NSFont.menuFont(ofSize: NSFont.smallSystemFontSize)
@@ -63,6 +84,8 @@ enum MenuClicDroit {
                 if element.genre == .alerte { attributs[.foregroundColor] = NSColor.systemOrange }
                 ligne.attributedTitle = NSAttributedString(string: element.titre, attributes: attributs)
                 menu.addItem(ligne)
+            case .miseAJour:
+                menu.addItem(action(titre: element.titre, selecteur: miseAJour, touche: "", cible: cible))
             case .reglages:
                 menu.addItem(action(titre: element.titre, selecteur: reglages, touche: ",", cible: cible))
             case .quitter:
@@ -74,7 +97,7 @@ enum MenuClicDroit {
 
     private static func action(titre: String, selecteur: Selector, touche: String, cible: AnyObject?) -> NSMenuItem {
         let element = NSMenuItem(title: titre, action: selecteur, keyEquivalent: touche)
-        element.keyEquivalentModifierMask = .command
+        if !touche.isEmpty { element.keyEquivalentModifierMask = .command }
         element.target = cible
         element.isEnabled = true
         return element
