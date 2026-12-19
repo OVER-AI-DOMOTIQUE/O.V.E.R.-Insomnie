@@ -15,9 +15,9 @@
 
 **[Télécharger](https://github.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/releases/latest)** · **[Site officiel](https://iaover.fr)** · **[Vidéo de présentation](https://raw.githubusercontent.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/main/docs/medias/presentation.mp4)**
 
-<video src="https://raw.githubusercontent.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/main/docs/medias/presentation.mp4" poster="https://raw.githubusercontent.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/main/docs/medias/presentation-apercu.jpg" controls playsinline width="880">
-  <a href="https://raw.githubusercontent.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/main/docs/medias/presentation.mp4"><img src="docs/medias/presentation-apercu.jpg" alt="Vidéo de présentation d'O.V.E.R. Insomnie (40 secondes) : cliquer pour la lancer" width="880"></a>
-</video>
+<a href="https://raw.githubusercontent.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/main/docs/medias/presentation.mp4">
+  <img src="docs/medias/presentation-apercu.jpg" alt="Vidéo de présentation d'O.V.E.R. Insomnie (40 secondes) : cliquer pour la lancer" width="880">
+</a>
 
 </div>
 
