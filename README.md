@@ -13,13 +13,11 @@
 [![Licence](https://img.shields.io/badge/licence-PolyForm%20Noncommercial%201.0.0-d9b45f?style=flat-square)](LICENSE.md)
 [![Capot fermé](https://img.shields.io/badge/capot-ferm%C3%A9%20ou%20ouvert-e23a4e?style=flat-square)](#fonctionnalités)
 
-**[Télécharger](https://github.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/releases/latest)** · **[Site officiel](https://iaover.fr)** · **[Vidéo de présentation](https://raw.githubusercontent.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/main/docs/medias/presentation.mp4)**
-
-<a href="https://raw.githubusercontent.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/main/docs/medias/presentation.mp4">
-  <img src="docs/medias/presentation-apercu.jpg" alt="Vidéo de présentation d'O.V.E.R. Insomnie (40 secondes) : cliquer pour la lancer" width="880">
-</a>
+**[Télécharger](https://github.com/OVER-AI-DOMOTIQUE/O.V.E.R.-Insomnie/releases/latest)** · **[Site officiel](https://iaover.fr)**
 
 </div>
+
+https://github.com/user-attachments/assets/77ad464d-4a43-423d-a72a-495468d6156f
 
 ---
 
